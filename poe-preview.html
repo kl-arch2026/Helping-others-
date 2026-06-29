@@ -1,0 +1,201 @@
+<!DOCTYPE html><html><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;"><meta http-equiv="x-dns-prefetch-control" content="off"><script src="https://puc.poecdn.net/authenticated_preview_page/standard.3ef2c256959faf5a756d.js"></script>
+    <meta charset="utf-8">
+    <title>Poe</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="https://puc.poecdn.net/authenticated_preview_page/disableWebRTC.9710cebe07429a9e8e06.js"></script><meta name="x-poe-allow-downloads" content="true"><meta name="x-poe-datastore-behavior" content="disabled"><script src="https://puc.poecdn.net/authenticated_preview_page/tw.50ec1b0612bf5b0c30a5.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/deps.faccd16000d314dc16d5.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/exports.b0f0f482cdeb5302b0b9.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/renderer.75c73ae6b4235f62945a.js"></script><script>Object.defineProperty(exports, "__esModule", {value: true}); function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }var _react = require('react'); var _react2 = _interopRequireDefault(_react);
+var _lucidereact = require('lucide-react');
+
+const SENTENCES = [
+  { id: 'snacks', before: "Mum is in the kitchen. She will", after: "for the party.", answer: 'prepare snacks' },
+  { id: 'gifts', before: "We bought presents and used colourful paper to", after: ".", answer: 'wrap gifts' },
+  { id: 'books', before: "The library asked us to", after: "for the village school.", answer: 'collect old books' },
+  { id: 'toys', before: "We want to", after: "and give them to younger children.", answer: 'collect old toys' },
+  { id: 'clothes', before: "Don't throw them away! Let's", after: "for charity.", answer: 'collect old clothes' },
+  { id: 'paint', before: "The wood looks old, so we will", after: "a bright blue colour.", answer: 'paint the bookshelves' },
+  { id: 'floor', before: "It's very dusty here. I need to", after: "with a mop.", answer: 'clean the floor' },
+  { id: 'tables', before: "After lunch, please", after: "with a wet cloth.", answer: 'clean the tables' },
+  { id: 'tidy', before: "The room is messy. Can you", after: "and put them in the box?", answer: 'tidy up the toys' },
+  { id: 'play', before: "When the work is done, we can", after: "together.", answer: 'play games' },
+  { id: 'visit', before: "On Saturday our class will", after: "to help the kids.", answer: "visit a children's centre" },
+];
+
+const COLORS = {
+  snacks: 'bg-amber-400', gifts: 'bg-rose-400', books: 'bg-sky-400',
+  toys: 'bg-orange-400', clothes: 'bg-emerald-400', paint: 'bg-violet-400',
+  floor: 'bg-cyan-400', tables: 'bg-teal-400', tidy: 'bg-lime-500',
+  play: 'bg-fuchsia-400', visit: 'bg-pink-400',
+};
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+ function GapFillGame() {
+  const [bank, setBank] = _react.useState.call(void 0, () => shuffle(SENTENCES.map((s) => s.id)));
+  const [filled, setFilled] = _react.useState.call(void 0, {}); // sentenceId -> wordId
+  const [dragId, setDragId] = _react.useState.call(void 0, null);
+  const [wrong, setWrong] = _react.useState.call(void 0, null);
+  const touchData = _react.useRef.call(void 0, null);
+
+  const labelOf = (id) => SENTENCES.find((s) => s.id === id).answer;
+  const solved = Object.keys(filled).length;
+  const total = SENTENCES.length;
+  const finished = solved === total;
+  const available = bank.filter((id) => !Object.values(filled).includes(id));
+
+  function tryFill(sentenceId, wordId) {
+    if (filled[sentenceId]) return;
+    if (sentenceId === wordId) {
+      setFilled((p) => ({ ...p, [sentenceId]: wordId }));
+    } else {
+      setWrong(sentenceId);
+      setTimeout(() => setWrong(null), 500);
+    }
+  }
+
+  function handleDrop(e, sentenceId) {
+    e.preventDefault();
+    if (dragId) tryFill(sentenceId, dragId);
+    setDragId(null);
+  }
+
+  function onTouchStart(id) {
+    setDragId(id);
+    touchData.current = id;
+  }
+  function onTouchEnd(e) {
+    const t = e.changedTouches[0];
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    const slot = el && el.closest('[data-slot]');
+    if (slot && touchData.current) {
+      tryFill(slot.getAttribute('data-slot'), touchData.current);
+    }
+    setDragId(null);
+    touchData.current = null;
+  }
+
+  function reset() {
+    setBank(shuffle(SENTENCES.map((s) => s.id)));
+    setFilled({});
+    setWrong(null);
+  }
+
+  return (
+    _react2.default.createElement('div', { className: "min-h-screen w-full bg-gradient-to-br from-sky-50 via-indigo-50 to-purple-50 p-4 sm:p-6"       ,}
+      , _react2.default.createElement('div', { className: "max-w-4xl mx-auto" ,}
+        , _react2.default.createElement('div', { className: "text-center mb-5" ,}
+          , _react2.default.createElement('h1', { className: "text-2xl sm:text-3xl font-extrabold text-indigo-700 flex items-center justify-center gap-2"       ,}
+            , _react2.default.createElement(_lucidereact.Lightbulb, { className: "text-amber-500",} ), " Fill in the Gaps"
+          )
+          , _react2.default.createElement('p', { className: "text-slate-500 mt-1 text-sm sm:text-base"   ,}, "Drag the correct phrase into each blank space."
+
+          )
+        )
+
+        /* Progress */
+        , _react2.default.createElement('div', { className: "bg-white rounded-2xl shadow-sm p-3 mb-5 flex items-center gap-3 sticky top-2 z-10"          ,}
+          , _react2.default.createElement('div', { className: "flex-1 h-3 bg-slate-200 rounded-full overflow-hidden"    ,}
+            , _react2.default.createElement('div', {
+              className: "h-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500"     ,
+              style: { width: `${(solved / total) * 100}%` },}
+            )
+          )
+          , _react2.default.createElement('span', { className: "text-sm font-bold text-slate-600 whitespace-nowrap"   ,}, solved, "/", total)
+          , _react2.default.createElement('button', {
+            onClick: reset,
+            className: "flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-full transition"           ,}
+
+            , _react2.default.createElement(_lucidereact.RefreshCw, { size: 15,} ), " Reset"
+          )
+        )
+
+        , finished && (
+          _react2.default.createElement('div', { className: "mb-5 bg-gradient-to-r from-amber-300 to-yellow-400 rounded-2xl p-4 text-center shadow-lg"       ,}
+            , _react2.default.createElement('div', { className: "flex items-center justify-center gap-2 text-amber-900 font-extrabold text-xl"      ,}
+              , _react2.default.createElement(_lucidereact.Trophy, null ), " Excellent! Every sentence is complete!"
+            )
+          )
+        )
+
+        /* Word bank */
+        , _react2.default.createElement('div', { className: "bg-white/70 rounded-2xl p-4 shadow-sm mb-6"    ,}
+          , _react2.default.createElement('h2', { className: "text-xs font-bold text-slate-500 uppercase tracking-wide mb-3"     ,}, "Word Bank" )
+          , _react2.default.createElement('div', { className: "flex flex-wrap gap-2 min-h-10"   ,}
+            , available.length === 0 ? (
+              _react2.default.createElement('p', { className: "text-slate-400 text-sm italic"  ,}, "All phrases used! 🎉"   )
+            ) : (
+              available.map((id) => (
+                _react2.default.createElement('div', {
+                  key: id,
+                  draggable: true,
+                  onDragStart: () => setDragId(id),
+                  onDragEnd: () => setDragId(null),
+                  onTouchStart: () => onTouchStart(id),
+                  onTouchEnd: onTouchEnd,
+                  className: `cursor-grab active:cursor-grabbing select-none px-3 py-2 rounded-xl text-sm font-semibold text-white shadow-md transition-transform hover:scale-105 ${COLORS[id]} ${dragId === id ? 'opacity-40 scale-95' : ''}`,}
+
+                  , labelOf(id)
+                )
+              ))
+            )
+          )
+        )
+
+        /* Sentences */
+        , _react2.default.createElement('div', { className: "space-y-3",}
+          , SENTENCES.map((s, i) => {
+            const placed = filled[s.id];
+            const isWrong = wrong === s.id;
+            return (
+              _react2.default.createElement('div', {
+                key: s.id,
+                className: "bg-white rounded-2xl shadow-sm p-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-slate-700 text-base sm:text-lg leading-relaxed"            ,}
+
+                , _react2.default.createElement('span', { className: "flex items-center justify-center w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm shrink-0"          ,}
+                  , i + 1
+                )
+                , _react2.default.createElement('span', null, s.before)
+                , _react2.default.createElement('span', {
+                  'data-slot': s.id,
+                  onDragOver: (e) => e.preventDefault(),
+                  onDrop: (e) => handleDrop(e, s.id),
+                  className: `inline-flex items-center justify-center min-w-32 px-3 py-1.5 rounded-lg font-semibold transition-all duration-200
+                    ${placed
+                      ? `${COLORS[placed]} text-white shadow`
+                      : isWrong
+                      ? 'border-2 border-red-400 bg-red-50 text-red-400 animate-bounce'
+                      : 'border-2 border-dashed border-slate-300 text-slate-300'}`,}
+
+                  , placed ? (
+                    _react2.default.createElement('span', { className: "flex items-center gap-1"  ,}
+                      , _react2.default.createElement(_lucidereact.Check, { size: 15,} ), " " , labelOf(placed)
+                    )
+                  ) : isWrong ? (
+                    _react2.default.createElement('span', { className: "flex items-center gap-1"  ,}, _react2.default.createElement(_lucidereact.X, { size: 15,} ), " try again"  )
+                  ) : (
+                    '_______'
+                  )
+                )
+                , _react2.default.createElement('span', null, s.after)
+              )
+            );
+          })
+        )
+
+        , _react2.default.createElement('p', { className: "text-center text-xs text-slate-400 mt-5"   ,}, "Tip: On touch screens, press and drag a phrase into a blank."
+
+        )
+      )
+    )
+  );
+} exports.default = GapFillGame;
+</script></head>
+  <body>
+  
+
+<div id="preview-app"></div></body></html>
